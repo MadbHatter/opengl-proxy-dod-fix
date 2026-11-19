@@ -8,10 +8,9 @@ level starts. This repository has the root cause and a drop-in fix.
 
 1. Download `dist/opengl32.dll` (or build it, see below).
 2. Copy it next to `darkestofdays.exe`.
-3. Play. Nothing in the game is modified, so it should work with any exe
-   version (the prebuilt DLL was tested in-game on the unpatched retail 1.0 install with an RX 7900 XTX).
+3. Play.
 
-To uninstall, delete `opengl32.dll` from the game folder. The fix writes
+The fix writes
 `dod_glfix.log` next to the exe so you can confirm it is active.
 
 ## Cause
@@ -64,5 +63,3 @@ in front of a different wrapper (for example apitrace).
 sudo apt install gcc-mingw-w64-i686   # or MSYS2 mingw-w64-i686-gcc
 glfix/build.sh                          # -> glfix/build/opengl32.dll
 ```
-
-The game is 32-bit, so the DLL must be 32-bit.
