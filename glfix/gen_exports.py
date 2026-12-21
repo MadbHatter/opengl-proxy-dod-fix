@@ -11,7 +11,7 @@ Usage: gen_exports.py exports.txt outdir
 import os
 import sys
 
-HOOKED = {"glPushAttrib", "glPopAttrib", "glNewList", "glEndList"}
+HOOKED = {"glPushAttrib", "glPopAttrib", "glNewList", "glEndList", "glGetString", "wglGetProcAddress"}
 
 
 def main():

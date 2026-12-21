@@ -49,10 +49,12 @@ If a future driver fixes glPopAttrib, the proxy can stay installed: it only rest
 ## Fix
 
 `glfix/` builds a proxy `opengl32.dll`. All 368 exports forward to the system
-`opengl32.dll`. Only `glPushAttrib`/`glPopAttrib` are wrapped: on push it saves
+`opengl32.dll`. For the black screen, `glPushAttrib`/`glPopAttrib` are wrapped: on push it saves
 the depth bounds enable and range, and after the real pop it restores them.
 `glNewList`/`glEndList` are watched so pushes compiled into display lists don't
-desync the shadow stack.
+desync the shadow stack. `glGetString` and `wglGetProcAddress` are also wrapped,
+for the geometry shader emulation on Mesa (see below); on a driver that has
+`GL_EXT_geometry_shader4` they pass everything through.
 
 Set `DOD_GLFIX_REAL_OPENGL32` to another `opengl32.dll` path to chain the fix
 in front of a different wrapper (for example apitrace).
@@ -63,3 +65,41 @@ in front of a different wrapper (for example apitrace).
 sudo apt install gcc-mingw-w64-i686   # or MSYS2 mingw-w64-i686-gcc
 glfix/build.sh                          # -> glfix/build/opengl32.dll
 ```
+
+# Missing smoke, dust and sparks on Mesa (Linux)
+
+Under Wine or Proton on Mesa (AMD and Intel on Linux), the game simulates its
+APEX smoke, dust and spark particles but never draws them. It draws those
+sprites with geometry shaders, and only when `GL_EXTENSIONS` lists
+`GL_EXT_geometry_shader4` (checks in the exe at 0x4F8A90, used at 0x50CD96 when
+loading shaders and at 0x48E995 when drawing). NVIDIA's driver still has that
+2008 extension; Mesa has only core geometry shaders (OpenGL 3.2).
+
+`glfix/gs4.c` emulates the extension on top of core geometry shaders:
+
+* `glGetString(GL_EXTENSIONS)` also lists `GL_EXT_geometry_shader4` when the
+  driver has OpenGL 3.2 or newer but not the extension;
+* geometry shader sources are rewritten as GLSL 1.50 compatibility shaders
+  (`glfix/gs_translate.c`: `varying in` to `in`, `gl_PositionIn[i]` to
+  `gl_in[i].gl_Position` and so on, and `layout` lines for the input and output
+  types); every other shader and call passes through unchanged;
+* `glProgramParameteriEXT`/`ARB` and `glFramebufferTexture*EXT`/`ARB` map to
+  their core equivalents. The game never fetches `glProgramParameteriEXT` on
+  Mesa, so when a program gets no layout, it is read from the shader: points in
+  (the shaders only read vertex 0), a triangle strip out, with the number of
+  `EmitVertex()` calls as the vertex limit.
+
+It switches itself off when the driver has the real extension or lacks OpenGL
+3.2; `DOD_GLFIX_NO_GS4=1` turns it off by hand. `dod_glfix.log` reports how many
+geometry shaders were compiled and linked, and any that failed.
+
+Three of the game's skinned, instanced vertex shaders also need Mesa's
+`allow_glsl_120_subset_in_110=true` (for example in the game's environment in
+Lutris, or `allow_glsl_120_subset_in_110=true %command%` as Steam launch
+options): they multiply integers by floats without a `#version` line, which
+NVIDIA accepts and the GLSL 1.10 standard does not. (`force_glsl_version=120`
+instead made the game crash at the main menu.)
+
+Tests, not part of the DLL: `glfix/gs_test.c` translates the game's shaders and
+draws one particle with Mesa on Linux (EGL); `glfix/gs4_wintest.c` does the same
+through the built proxy under Wine, with and without the layout calls.
