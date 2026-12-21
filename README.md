@@ -46,6 +46,26 @@ on the driver for `GL_ENABLE_BIT`, `GL_DEPTH_BUFFER_BIT` and `GL_ALL_ATTRIB_BITS
 # The issue has been reported to AMD
 If a future driver fixes glPopAttrib, the proxy can stay installed: it only restores the state a correct driver already restores, so it becomes a harmless no-op.
 
+## Fix
+
+`glfix/` builds a proxy `opengl32.dll`. All 368 exports forward to the system
+`opengl32.dll`. For the black screen, `glPushAttrib`/`glPopAttrib` are wrapped: on push it saves
+the depth bounds enable and range, and after the real pop it restores them.
+`glNewList`/`glEndList` are watched so pushes compiled into display lists don't
+desync the shadow stack. `glGetString` and `wglGetProcAddress` are also wrapped,
+for the geometry shader emulation on Mesa (see below); on a driver that has
+`GL_EXT_geometry_shader4` they pass everything through.
+
+Set `DOD_GLFIX_REAL_OPENGL32` to another `opengl32.dll` path to chain the fix
+in front of a different wrapper (for example apitrace).
+
+## Build
+
+```
+sudo apt install gcc-mingw-w64-i686   # or MSYS2 mingw-w64-i686-gcc
+glfix/build.sh                          # -> glfix/build/opengl32.dll
+```
+
 # Missing smoke, dust and sparks on Mesa (Linux)
 
 Under Wine or Proton on Mesa (AMD and Intel on Linux), the game simulates its
@@ -83,21 +103,3 @@ instead made the game crash at the main menu.)
 Tests, not part of the DLL: `glfix/gs_test.c` translates the game's shaders and
 draws one particle with Mesa on Linux (EGL); `glfix/gs4_wintest.c` does the same
 through the built proxy under Wine, with and without the layout calls.
-
-## Fix
-
-`glfix/` builds a proxy `opengl32.dll`. All 368 exports forward to the system
-`opengl32.dll`. Only `glPushAttrib`/`glPopAttrib` are wrapped: on push it saves
-the depth bounds enable and range, and after the real pop it restores them.
-`glNewList`/`glEndList` are watched so pushes compiled into display lists don't
-desync the shadow stack.
-
-Set `DOD_GLFIX_REAL_OPENGL32` to another `opengl32.dll` path to chain the fix
-in front of a different wrapper (for example apitrace).
-
-## Build
-
-```
-sudo apt install gcc-mingw-w64-i686   # or MSYS2 mingw-w64-i686-gcc
-glfix/build.sh                          # -> glfix/build/opengl32.dll
-```
