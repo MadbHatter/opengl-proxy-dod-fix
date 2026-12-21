@@ -11,6 +11,9 @@
  * Fix: shadow glPushAttrib/glPopAttrib and restore the depth bounds state
  * ourselves after the real glPopAttrib. Every other call is forwarded
  * unchanged to the system opengl32.dll (see gen_exports.py / stubs.S).
+ *
+ * Also (gs4.c): GL_EXT_geometry_shader4 for drivers without it (Mesa), so the
+ * APEX smoke and spark sprites are drawn.
  */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -176,6 +179,8 @@ static int depth_bounds_supported(void)
     return dbt_support > 0;
 }
 
+#include "gs4.c"
+
 void WINAPI glPushAttrib_hook(GLbitfield mask)
 {
     struct saved s = { 0 };
@@ -244,6 +249,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
         log_msg("dod-glfix loaded\n");
     } else if (reason == DLL_PROCESS_DETACH && log_file) {
         log_msg("depth bounds state restored after %lu glPopAttrib calls\n", fixes);
+        gs4_report();
         fclose(log_file);
         log_file = NULL;
     }
