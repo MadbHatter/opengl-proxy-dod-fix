@@ -66,6 +66,10 @@ sudo apt install gcc-mingw-w64-i686   # or MSYS2 mingw-w64-i686-gcc
 glfix/build.sh                          # -> glfix/build/opengl32.dll
 ```
 
+GitHub Actions builds the DLL on every push and pull request (download it from the run's
+artifacts). Pushing a tag such as `v1.1` also publishes a release with `opengl32.dll`
+and `SHA256SUMS.txt`.
+
 # Missing smoke, dust and sparks on Mesa (Linux)
 
 Under Wine or Proton on Mesa (AMD and Intel on Linux), the game simulates its
